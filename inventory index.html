@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Inventra Dashboard</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f9;
+      margin: 0;
+    }
+    header {
+      background: #222;
+      color: white;
+      padding: 15px;
+      text-align: center;
+    }
+    .container {
+      padding: 20px;
+    }
+    input, select {
+      padding: 8px;
+      margin: 5px;
+    }
+    button {
+      padding: 8px 12px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+      background: white;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+    .cards {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: white;
+      padding: 15px;
+      flex: 1;
+      text-align: center;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Welcome to Inventra</h1>
+</header>
+
+<div class="container">
+
+  <!-- Dashboard -->
+  <div class="cards">
+    <div class="card">Total Products: <span id="total">0</span></div>
+    <div class="card">Low Stock: <span id="lowStock">0</span></div>
+  </div>
+
+  <!-- Form -->
+  <input id="name" placeholder="Product Name">
+  <input id="quantity" type="number" placeholder="Quantity">
+  <input id="price" type="number" placeholder="Price">
+
+  <select id="warehouse">
+    <option value="Main">Main Warehouse</option>
+    <option value="Secondary">Secondary Warehouse</option>
+  </select>
+
+  <br>
+
+  <button onclick="addProduct()" id="addBtn">Add</button>
+  <button onclick="updateProduct()" id="updateBtn" style="display:none;">Update</button>
+
+  <!-- Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Qty</th>
+        <th>Price</th>
+        <th>Warehouse</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="table"></tbody>
+  </table>
+
+</div>
+
+<script>
+
+let currentId = null;
+
+// LOAD PRODUCTS
+function loadProducts() {
+  fetch("http://localhost:3000/products")
+  .then(res => res.json())
+  .then(data => {
+    let rows = "";
+    data.forEach(p => {
+      rows += `
+        <tr>
+          <td>${p.name}</td>
+          <td>${p.quantity}</td>
+          <td>${p.price}</td>
+          <td>${p.warehouse}</td>
+          <td>
+            <button onclick="editProduct('${p._id}','${p.name}',${p.quantity},${p.price},'${p.warehouse}')">Edit</button>
+            <button onclick="deleteProduct('${p._id}')">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+    document.getElementById("table").innerHTML = rows;
+    updateDashboard(data);
+  });
+}
+
+// ADD
+function addProduct() {
+  fetch("http://localhost:3000/add", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: name.value,
+      quantity: quantity.value,
+      price: price.value,
+      warehouse: warehouse.value
+    })
+  }).then(() => {
+    clearForm();
+    loadProducts();
+  });
+}
+
+// DELETE
+function deleteProduct(id) {
+  fetch("http://localhost:3000/delete/" + id, {
+    method: "DELETE"
+  }).then(loadProducts);
+}
+
+// EDIT
+function editProduct(id, nameVal, qty, priceVal, warehouseVal) {
+  name.value = nameVal;
+  quantity.value = qty;
+  price.value = priceVal;
+  warehouse.value = warehouseVal;
+
+  currentId = id;
+  addBtn.style.display = "none";
+  updateBtn.style.display = "inline";
+}
+
+// UPDATE
+function updateProduct() {
+  fetch("http://localhost:3000/update/" + currentId, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: name.value,
+      quantity: quantity.value,
+      price: price.value,
+      warehouse: warehouse.value
+    })
+  }).then(() => {
+    clearForm();
+    loadProducts();
+    addBtn.style.display = "inline";
+    updateBtn.style.display = "none";
+  });
+}
+
+// DASHBOARD
+function updateDashboard(data) {
+  total.innerText = data.length;
+  lowStock.innerText = data.filter(p => p.quantity < 5).length;
+}
+
+// CLEAR FORM
+function clearForm() {
+  name.value = "";
+  quantity.value = "";
+  price.value = "";
+}
+
+// INIT
+loadProducts();
+
+</script>
+
+</body>
+</html>

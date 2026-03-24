@@ -1,3 +1,10 @@
+<<<<<<< HEAD
+node_modules
+.DS_Store
+.vscode
+*.log
+.env
+=======
 # Logs
 logs
 *.log
@@ -137,3 +144,4 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+>>>>>>> 9f04f93b4d3800e292886982b0242159151f2b3f

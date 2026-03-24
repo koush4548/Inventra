@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>INVENTRA</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #f4f7fb;
+    }
+
+    /* LOGIN */
+    .login {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #06b6d4);
+    }
+
+    .login-box {
+      background: white;
+      padding: 35px;
+      border-radius: 15px;
+      width: 340px;
+      text-align: center;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .login-box h1 {
+      color: #1e3a8a;
+    }
+
+    .login-box p {
+      color: #555;
+    }
+
+    input,
+    select {
+      width: 92%;
+      padding: 10px;
+      margin: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #1e3a8a;
+      color: white;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0f172a;
+    }
+
+    #app {
+      display: none;
+    }
+
+    .sidebar {
+      width: 230px;
+      height: 100vh;
+      background: #0f172a;
+      color: white;
+      position: fixed;
+      padding: 20px;
+    }
+
+    .sidebar h2 {
+      margin-bottom: 30px;
+      color: #38bdf8;
+    }
+
+    .sidebar a {
+      display: block;
+      padding: 12px;
+      color: white;
+      text-decoration: none;
+      margin: 10px 0;
+      border-radius: 8px;
+    }
+
+    .sidebar a:hover {
+      background: #1e293b;
+    }
+
+    .main {
+      margin-left: 250px;
+      padding: 20px;
+    }
+
+    .cards {
+      display: flex;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      flex: 1;
+      border-radius: 12px;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+      border-left: 6px solid #38bdf8;
+    }
+
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th {
+      background: #1e3a8a;
+      color: white;
+    }
+
+    th,
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      text-align: center;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .active {
+      display: block;
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <div class="login" id="loginPage">
+    <div class="login-box">
+      <h1>INVENTRA</h1>
+      <p><b>Smart Inventory Management</b></p>
+      <p>Manage products and track stock efficiently.</p>
+
+      <input id="user" placeholder="Username">
+      <input id="pass" type="password" placeholder="Password">
+
+      <button onclick="login()">Login</button>
+      <button onclick="signup()">Sign Up</button>
+      <!-- ✅ ADDED -->
+      <button onclick="signup()">Sign Up</button>
+    </div>
+  </div>
+
+  <div id="app">
+
+    <div class="sidebar">
+      <h2>INVENTRA</h2>
+      <a onclick="showSection('dashboard')">Dashboard</a>
+      <a onclick="showSection('products')">Products</a>
+      <a onclick="logout()">Logout</a>
+    </div>
+
+    <div class="main">
+
+      <div id="dashboard" class="section active">
+        <h2>Inventory Dashboard</h2>
+        <p>Track stock and product activity in real time.</p>
+
+        <div class="cards">
+          <div class="card">
+            <h3>Total Products</h3>
+            <h2 id="total">0</h2>
+          </div>
+
+          <div class="card">
+            <h3>Low Stock</h3>
+            <h2 id="low">0</h2>
+          </div>
+        </div>
+      </div>
+
+      <div id="products" class="section">
+        <h2>Product Management</h2>
+
+        <input id="search" placeholder="Search products..." onkeyup="searchProduct()">
+
+        <input id="name" placeholder="Product Name">
+        <input id="quantity" type="number" placeholder="Quantity">
+        <input id="price" type="number" placeholder="Price">
+
+        <select id="warehouse">
+          <option>Main Warehouse</option>
+          <option>Secondary Warehouse</option>
+        </select>
+
+        <button onclick="addProduct()" id="addBtn">Add</button>
+        <button onclick="updateProduct()" id="updateBtn" style="display:none;">Update</button>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Warehouse</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="table"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+
+    let dataStore = [];
+    let currentId = null;
+
+    // AUTO LOGIN CHECK
+    window.onload = () => {
+      if (localStorage.getItem("token")) {
+        document.getElementById('loginPage').style.display = "none";
+        document.getElementById('app').style.display = "block";
+        loadProducts();
+      }
+    };
+
+    // SIGNUP
+    async function signup() {
+      let username = document.getElementById('user').value;
+      let password = document.getElementById('pass').value;
+
+      let res = await fetch("http://localhost:3000/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      let data = await res.text();
+      alert(data);
+    }
+
+
+    /* ✅ UPDATED LOGIN */
+    async function login() {
+      let username = document.getElementById('user').value;
+      let password = document.getElementById('pass').value;
+
+      let res = await fetch("http://localhost:3000/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      let data = await res.text();
+
+      if (data === "Login success") {
+        document.getElementById('loginPage').style.display = "none";
+        document.getElementById('app').style.display = "block";
+        loadProducts();
+      } else {
+        alert(data);
+      }
+    }
+
+    /* ✅ ADDED SIGNUP */
+    async function signup() {
+      let username = document.getElementById('user').value;
+      let password = document.getElementById('pass').value;
+
+      let res = await fetch("http://localhost:3000/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      let data = await res.text();
+      alert(data);
+    }
+
+    /* REMAINING CODE UNTOUCHED */
+    function logout() {
+      document.getElementById('app').style.display = "none";
+      document.getElementById('loginPage').style.display = "flex";
+    }
+
+    function showSection(id) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function loadProducts() {
+      fetch("http://localhost:3000/products")
+        .then(res => res.json())
+        .then(data => {
+          dataStore = data;
+          display(data);
+        });
+    }
+
+    function display(data) {
+      let rows = "";
+      data.forEach(p => {
+        rows += `
+      <tr>
+        <td>${p.name}</td>
+        <td>${p.quantity}</td>
+        <td>${p.price}</td>
+        <td>${p.warehouse}</td>
+        <td>
+          <button onclick="edit('${p._id}','${p.name}',${p.quantity},${p.price},'${p.warehouse}')">Edit</button>
+          <button onclick="deleteP('${p._id}')">Delete</button>
+        </td>
+      </tr>`;
+      });
+
+      document.getElementById('table').innerHTML = rows;
+      document.getElementById('total').innerText = data.length;
+      document.getElementById('low').innerText = data.filter(p => p.quantity < 5).length;
+    }
+
+    function searchProduct() {
+      let val = document.getElementById('search').value.toLowerCase();
+      display(dataStore.filter(p => p.name.toLowerCase().includes(val)));
+    }
+
+    function addProduct() {
+      fetch("http://localhost:3000/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          quantity: document.getElementById('quantity').value,
+          price: document.getElementById('price').value,
+          warehouse: document.getElementById('warehouse').value
+        })
+      }).then(() => {
+        loadProducts();
+        clearForm();
+      });
+    }
+
+    function deleteP(id) {
+      fetch("http://localhost:3000/delete/" + id, { method: "DELETE" })
+        .then(loadProducts);
+    }
+
+    function edit(id, n, q, p, w) {
+      document.getElementById('name').value = n;
+      document.getElementById('quantity').value = q;
+      document.getElementById('price').value = p;
+      document.getElementById('warehouse').value = w;
+
+      currentId = id;
+      document.getElementById('addBtn').style.display = "none";
+      document.getElementById('updateBtn').style.display = "inline";
+    }
+
+    function updateProduct() {
+      fetch("http://localhost:3000/update/" + currentId, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          quantity: document.getElementById('quantity').value,
+          price: document.getElementById('price').value,
+          warehouse: document.getElementById('warehouse').value
+        })
+      }).then(() => {
+        loadProducts();
+        clearForm();
+        document.getElementById('addBtn').style.display = "inline";
+        document.getElementById('updateBtn').style.display = "none";
+      });
+    }
+
+    function clearForm() {
+      document.getElementById('name').value = "";
+      document.getElementById('quantity').value = "";
+      document.getElementById('price').value = "";
+    }
+
+  </script>
+
+</body>
+
+</html>
